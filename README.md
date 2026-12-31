@@ -2,17 +2,17 @@
 
 A [Kerosene](https://github.com/NaVAWU/Kerosene) addon with two buttons: **Unlock All Clothing**, which fills Jason's or Lucia's wardrobe with every clothing, hair and cosmetic piece the game's catalog has for them that they don't already own - never tattoos, and watches and story clothing only while their toggles are on; and **Unlock Equipped**, which adds only the pieces the character is wearing right now (read from their live clothing look) that aren't in the wardrobe yet.
 
-![Version](https://img.shields.io/badge/version-1.3.0-blue)
+![Version](https://img.shields.io/badge/version-1.3.1-blue)
 ![Kerosene](https://img.shields.io/badge/Kerosene-0.13.0--alpha-orange)
 ![Tested in game](https://img.shields.io/badge/tested%20in%20game-Jason%20%26%20Lucia-brightgreen)
 
-**Verified in game** (Vodka, GTA VI 1.0.2.1, Kerosene 0.13.0-alpha, ViceHook 0.10.1): tested on both Jason and Lucia, both working flawlessly. (That covers Unlock All Clothing up to 1.2.0. Unlock Equipped is new in 1.3.0: it uses the same game-code guard and transaction path, with the live-look read from Kerosene 0.15.0's `metaped::worn`, and has not been tested in game yet.)
+**Verified in game** (Vodka, GTA VI 1.0.2.1, Kerosene 0.13.0-alpha, ViceHook 0.10.1): tested on both Jason and Lucia, both working flawlessly. (That covers Unlock All Clothing up to 1.2.0. Unlock Equipped's live-look read was checked in game on Kerosene 0.15.0-alpha, game 1.0.2.1: Jason's 9 worn catalog pieces were read and reported already in the wardrobe. Adding a missing piece with it, and the 1.3.1 guards below, have not been tested in game yet.)
 
 ## Features
 
 - **Unlock All Clothing.** Adds every fitting catalog piece the current story character's wardrobe is missing: about **2,681 pieces fit Jason** and **2,904 fit Lucia** with everything on (2,638 / 2,862 with Unlock Watches off, 2,630 / 2,858 with Unlock Story Clothing off), out of the 6,309-piece catalog of clothing, hair and cosmetics (the Male / Female body items are left out).
-- **Second button: Unlock Equipped.** Adds only what the character is wearing at the moment you press it, read from their live clothing look (the game's MetaPed component list, each piece's item hash at definition `+0x50`; the same read as Kerosene 0.15.0's `metaped::worn`). Useful for mission outfits, disguises and anything else the game puts on the character without putting it in the wardrobe. Tattoos, body/person pieces, other-gender pieces and pieces outside the catalog are left out; pieces the wardrobe already has are skipped. Unlike Unlock All Clothing it ignores the Unlock Watches and Unlock Story Clothing toggles - whatever is actually worn gets saved. Usually only a handful of pieces, so it finishes in a second or two.
-- **Equipped status row.** Shows what the character is wearing right now: how many catalog pieces, how many of them the wardrobe already has, and how many are missing (those are what Unlock Equipped will add).
+- **Second button: Unlock Equipped.** Adds only what the character is wearing at the moment you press it, read from their live clothing look (the game's MetaPed component list, each piece's item hash at definition `+0x50`; the same read as Kerosene 0.15.0's `metaped::worn`). Useful for mission outfits, disguises and anything else the game puts on the character without putting it in the wardrobe. Tattoos, body/person pieces, other-gender pieces, pieces outside the catalog and **never-unlockable gear** (catalog flag 16: cut / Extra Pieces-only items such as flight and bike helmets, respirators, the hazmat suit, novelty masks, the onesie) are left out, and so are pieces the wardrobe has no room for (the same `wardrobeRoom` check Kerosene 0.15.0 uses: slot owned by the wardrobe with `fits > 0`; hairstyles, hair colours and the like commit but show nowhere). Pieces the wardrobe already has are skipped. Unlike Unlock All Clothing it ignores the Unlock Watches and Unlock Story Clothing toggles - whatever is actually worn gets saved. Usually only a handful of pieces, so it finishes in a second or two.
+- **Equipped status row.** Shows what the character is wearing right now: how many catalog pieces Unlock Equipped can save, how many of them the wardrobe already has, how many are missing, and how many other worn items can't be saved (never-unlockable gear, non-catalog Extra Pieces / NPC kit gear, other genders, tattoos).
 - **No tattoos.** The 448 Jason / 436 Lucia tattoo pieces in the catalog are left out: the game can change tattoos but not take them off again, so adding them would be one-way.
 - **Watches are optional.** A saved **Unlock Watches** toggle (on by default) decides whether watches (and the bracelets and other accessories the game files under Watches, signature / collector watches included) are unlocked and counted.
 - **Story clothing is optional.** A saved **Unlock Story Clothing** toggle (on by default) decides whether pieces flagged as story items (mission outfits such as the Giorgio sets; 51 fit Jason, 46 fit Lucia) are unlocked and counted.
@@ -23,6 +23,12 @@ A [Kerosene](https://github.com/NaVAWU/Kerosene) addon with two buttons: **Unloc
 - **Enabled switch + Turn Everything Off.** The action goes through the saved **Enabled** toggle and responds to `KEROSENE_EVENT_EFFECTS_OFF` (Kerosene's Turn Everything Off): switching it off stops a running unlock after its current batch and blocks new ones.
 - **Live status rows.** Character, owned vs. fitting catalog count, and progress/status (`Ready`, `Unlocking: x of y checked (n%)`, `Done`, `Stopped`, `Nothing to do`, or the error).
 - **Same catalog and character logic as Kerosene's Wardrobe.** Catalog generated from Kerosene 0.13.0's `wardrobe_catalog.inc` (game 1.0.2.1); the wardrobe is found through the same inventory tree and the character is identified the same way (`whoMale`: persistent-character ped, character hash, body fallback).
+
+## What's new in 1.3.1
+
+- **Unlock Equipped no longer adds gear the game doesn't keep properly.** Feedback: items from Kerosene's Extra Pieces (NPC / situational gear, e.g. flight helmets, hazmat suit, masks) that the mod added did show on the body but after a restart only came back with a saved look and never appeared in the in-game wardrobe categories. Those are catalog pieces flagged **never-unlockable** (`kFlagNever`, 27 fit Jason / 29 fit Lucia, mostly also unsold); Unlock Equipped now leaves them out and says how many worn items were skipped. (Unlock All Clothing still attempts them as before, reporting any the game refuses.)
+- **Wardrobe-room check before adding** (Kerosene 0.15.0's `wardrobeRoom`: the slot search must offer a slot owned by this character's wardrobe with `fits > 0`). Worn hairstyles, hair colours, facial hair and brow colours come back as a grooming slot with `fits = 0`, and a change there commits but shows nowhere in the wardrobe; they are now skipped and reported as not saveable instead of leaving invisible records.
+- **Clearer Equipped row and notifications** for items that can't be saved: non-catalog Extra Pieces (NPC kit gear the game's wardrobe can't hold at all - Kerosene keeps those on the live look and in saved outfits, not the wardrobe), never-unlockable gear, other genders and tattoos.
 
 ## What's new in 1.3.0
 
@@ -38,7 +44,7 @@ A [Kerosene](https://github.com/NaVAWU/Kerosene) addon with two buttons: **Unloc
 
 ## Installation
 
-1. Download `WardrobeUnlock-1.3.0.zip` (or take `WardrobeUnlock.asi` from the package).
+1. Download `WardrobeUnlock-1.3.1.zip` (or take `WardrobeUnlock.asi` from the package).
 2. Copy **`WardrobeUnlock.asi`** into your Kerosene mods folder:
 
    ```
@@ -74,7 +80,7 @@ Open **Kerosene menu (F2) -> Addons -> Wardrobe Unlock All**. Play as Jason or L
 | --- | --- |
 | **Character** | `Jason`, `Lucia` or `-` (the story character whose wardrobe was read). |
 | **Wardrobe** | `owned of fitting owned (missing missing)`, e.g. `12 of 2681 owned (2669 missing)`. Tattoos are never counted; watches and story clothing only while their toggles are on. |
-| **Equipped** | What the character is wearing right now, read from their live look: `N worn, M in the wardrobe (K missing)`, e.g. `9 worn, 7 in the wardrobe (2 missing)`. Only catalog pieces fitting the character and not tattoos are counted; `0 worn` if nothing wearable, `-` if the look can't be read. The missing ones are what **Unlock Equipped** adds. |
+| **Equipped** | What the character is wearing right now, read from their live look: `N worn, M in the wardrobe (K missing)` e.g. `9 worn, 7 in the wardrobe (2 missing)` (N counts only pieces Unlock Equipped can save); if any worn items can't be saved it adds `; X can't be saved`, and with none saveable shows `0 saveable (X worn can't be saved)`. Saveable = catalog pieces fitting the character, not tattoos and not never-unlockable cut gear. `-` if the look can't be read. The missing ones are what **Unlock Equipped** adds (unless the wardrobe has no room for them). |
 | **Status** | `Ready.`, `Unlocking: x of y missing checked (n%), z accepted` (or `Unlocking equipped: ...`), `Done: ...`, `Stopped: ...`, `Nothing to do: ...`, `Waiting for Jason or Lucia...`, or the error with a pointer to `ViceHook.log`. |
 
 The status rows are refreshed when the menu opens, every 3 seconds while it is open, and at the end of a run. They only read cached values.
@@ -84,7 +90,7 @@ The status rows are refreshed when the menu opens, every 3 seconds while it is o
 | Row | What it does |
 | --- | --- |
 | **Unlock All Clothing** | Adds every fitting catalog piece missing from this character's wardrobe, in batches of 25 through the game's purchase transaction (tattoos never; watches and story clothing only with their toggles on). Shows a corner notification at start and finish. |
-| **Unlock Equipped** | Adds only the catalog pieces the character is wearing right now (their live look: mission outfits, disguises and anything else the game put on them included) that aren't in the wardrobe yet. Tattoos, body/person pieces, other-gender pieces and non-catalog pieces are left out; anything already in the wardrobe is skipped (so it often reports nothing to do). Ignores the Unlock Watches / Unlock Story Clothing toggles. Same game transaction; shows a corner notification at start and finish. |
+| **Unlock Equipped** | Adds only the catalog pieces the character is wearing right now (their live look: mission outfits, disguises and anything else the game put on them included) that aren't in the wardrobe yet and that the wardrobe has room for. Tattoos, body/person pieces, other-gender pieces, non-catalog pieces (Kerosene's Extra Pieces / NPC kit gear) and never-unlockable cut gear (helmets, respirators, hazmat suit, novelty masks, onesie...) are left out and reported as not saveable; anything already in the wardrobe is skipped (so it often reports nothing to do). Ignores the Unlock Watches / Unlock Story Clothing toggles. Same game transaction; shows a corner notification at start and finish. |
 | **Stop** | Only visible while an unlock is running. Stops after the current batch; pieces already added stay. Press the same button (**Unlock All Clothing** or **Unlock Equipped**) again to continue. |
 
 **Save your game after unlocking** (and consider making a save backup first: adding thousands of wardrobe records changes the save). Reopen Kerosene's own **Wardrobe** page to see the new pieces there.
@@ -113,9 +119,11 @@ A batch with no slot for any piece ("nothing to commit") is counted as refused a
 ### Reading what the character is wearing (Unlock Equipped)
 
 - The live look is read from `PLAYER_PED_ID()` - whoever you control, including a model you became in Kerosene's Peds: the ped reference is resolved with `0x0526E340` (the same resolver as `kPedEntityRva`), its ECS handle at `CPed + 0x9C` gives the MetaPed object with `0x00FE83B0`, and that object's component list (`count +0x160`, blocks `+0x168`, 3 entries of `0x28` per block, entry `+0` the definition) gives each piece's item hash at `definition + 0x50` (offsets and routine from Kerosene 0.15.0's `metaped.cpp`, `metaped::worn`; game 1.0.2.1). Duplicate item hashes (LOD/proxy copies) are removed.
-- Those item hashes are matched against the 6,309-piece catalog: only clothing / hair / cosmetic pieces that fit the played character's gender and are not tattoos (category 38) are kept; body items (`0x28B9713F` / `0xF31883A7`), other-gender pieces and pieces outside the catalog are ignored.
-- Pieces already in the wardrobe are skipped. The rest - usually only what the game put on the look without owning it - go through the same purchase transaction as Unlock All Clothing (one batch, at most 25 pieces), and the wardrobe is read back to count how many of them actually landed (a worn watch or story piece is counted even when its toggle is off).
-- The Equipped row runs the same read in the periodic wardrobe scan.
+- Those item hashes are matched against the 6,309-piece catalog: only clothing / hair / cosmetic pieces that fit the played character's gender, are not tattoos (category 38) and are not flagged `kFlagNever` (16 - cut / Extra Pieces-only gear the game never puts in the wardrobe properly) are kept; body items (`0x28B9713F` / `0xF31883A7`), other-gender pieces, never-unlockable pieces and pieces outside the catalog (Kerosene's 7,402 Extra Pieces / NPC kit gear; their item hashes share nothing with the catalog) are left out and counted as not saveable.
+- Pieces already in the wardrobe are skipped. Each remaining piece is checked with `wardrobeRoomRaw`, the same rule as Kerosene 0.15.0's `wardrobeRoom`: the slot search (`FindSlots`) must offer a slot whose 16-byte owner GUID, with the two 32-bit words of each 64-bit half swapped (`swapWords`, as `wallet::slotOwners` writes it), equals the character's wardrobe record GUID and whose `fits` (+0x20) is greater than 0. Hairstyles, hair colours, facial hair and brow colours only get a grooming slot with `fits = 0`, and a change there commits but shows nowhere in the wardrobe; those are skipped and logged. A piece whose room can't be checked (-1: slot search unavailable) is left to the transaction and the read-back count.
+- The pieces with room - usually only what the game put on the look without owning it - go through the same purchase transaction as Unlock All Clothing (one batch, at most 25 pieces), and the wardrobe is read back to count how many of them actually landed (a worn watch or story piece is counted even when its toggle is off).
+- The Equipped row runs the same live-look read and tally in the periodic wardrobe scan (without the room check, so a worn no-room piece still shows as missing there until pressed).
+- A piece with no room is counted as not accepted; in the read-back its absence simply counts as not added, and the log says how many had no room.
 
 ### Game code guard
 
@@ -137,7 +145,9 @@ All raw game calls (`guardedPurse`, `addItemsRaw`, the two calls in `lookObjects
 
 - Only Jason and Lucia have wardrobes; any other ped reports "only Jason and Lucia have a wardrobe".
 - Tattoos are never unlocked: the game can change them but not take them off again. Watches and story clothing are skipped by Unlock All Clothing when their toggles are off; a toggle doesn't change a run already in progress (its list is fixed when it starts).
-- **Unlock Equipped** reads the live look of the ped you control (`PLAYER_PED_ID()`), not the wardrobe's worn flags, so it also sees pieces the game put on the character without adding them to the wardrobe (mission outfits, disguises, live-look pieces Kerosene had to put on directly). It skips anything the wardrobe already has, so in ordinary play it often reports **Nothing to do** - the normal clothes a character wears are already owned. It can add a piece only if the game's slot search finds a wardrobe slot for it; anything the game refuses is counted as not accepted. When you are playing a borrowed model (Kerosene's Peds / model change) the worn pieces read are that model's, and they are added to the story character's wardrobe (Jason's for a male model, Lucia's for a female one).
+- **Unlock Equipped** reads the live look of the ped you control (`PLAYER_PED_ID()`), not the wardrobe's worn flags, so it also sees pieces the game put on the character without adding them to the wardrobe (mission outfits, disguises, live-look pieces Kerosene had to put on directly). It skips anything the wardrobe already has, so in ordinary play it often reports **Nothing to do** - the normal clothes a character wears are already owned. When you are playing a borrowed model (Kerosene's Peds / model change) the worn pieces read are that model's, and they are added to the story character's wardrobe (Jason's for a male model, Lucia's for a female one).
+- **Kerosene's Extra Pieces (NPC gear, story-outfit pieces, kit items, phone cases) can't be put in the wardrobe by this mod.** They are not in the clothing catalog at all (Kerosene keeps 7,402 of them outside it in 0.15.0 and puts them on the live look by their own keys); the game's wardrobe doesn't hold them, and Kerosene itself only brings them back through a saved outfit (`live:` tokens). `Unlock Equipped` leaves them out and the Equipped row / notifications say how many worn items can't be saved. Use Kerosene's **Outfits > Save Current As** to keep them on the character.
+- **Never-unlockable catalog gear the tester hit** (catalog flag `kFlagNever`, e.g. the Extra Pieces group items such as flight/bike helmets, Full Respirator, BDC Hazmat Suit, novelty masks, racing gloves, parachute bag, the onesie: 27 fit Jason / 29 fit Lucia): Unlock Equipped skips these in 1.3.1 because the game added them to the wardrobe record without showing them in its categories or keeping them on the character after a restart. Unlock All Clothing still attempts them as before (they are usually reported not accepted). If you want them on the body, pick them in Kerosene's Extra Pieces and save the outfit there.
 - The catalog includes roughly **78-80 "never unlocked" (probably cut) pieces per character** (`kFlagNever`). They are attempted like the rest; if the game refuses them they appear in the "not accepted" count and are retried (and reported) on the next press.
 - The addon adds pieces to the wardrobe; it does not change the character's current outfit. Use Kerosene's Wardrobe to wear them.
 - Kerosene's Wardrobe page keeps its own cached view; reopen it (or reopen the menu) to see newly added pieces.
@@ -153,13 +163,13 @@ From the `source` folder:
 build.bat
 ```
 
-It produces `WardrobeUnlock.asi` (exports `kerosene_addon_info`, `kerosene_addon_init`, `kerosene_addon_shutdown`; imports only `ViceHook.dll` and `KERNEL32.dll`; 242,688 bytes, SHA-256 `2DFEC7C8600FA0F230801EFF942876B733EB565E131A41A27383EAE6BC9FC132`). Copy it into `Vodka\mods\` next to `Kerosene.asi`.
+It produces `WardrobeUnlock.asi` (exports `kerosene_addon_info`, `kerosene_addon_init`, `kerosene_addon_shutdown`; imports only `ViceHook.dll` and `KERNEL32.dll`; 245,760 bytes, SHA-256 `761AEE8F4BA617D391969FCDAF7D4AB0CE302E0A592AA49EEAB409B7C6DDC83D`). Copy it into `Vodka\mods\` next to `Kerosene.asi`.
 
 ## Package contents
 
 ```
-WardrobeUnlock-1.3.0/
-+-- WardrobeUnlock.asi          # ready-to-use addon (x64, 242,688 bytes)
+WardrobeUnlock-1.3.1/
++-- WardrobeUnlock.asi          # ready-to-use addon (x64, 245,760 bytes)
 +-- README.md
 +-- README.txt
 +-- source/
